@@ -23,6 +23,7 @@ from config import (
     MODEL_DIR,
     RANDOM_FOREST_PATH
 )
+from model_metadata import save_model_metadata
 
 
 def main():
@@ -131,12 +132,19 @@ def main():
         zero_division=0
     ))
 
+    # Refit the deployable pipeline on every eligible record after evaluation.
+    model.fit(X, y)
+
     # 8. Save model
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, RANDOM_FOREST_PATH)
+    metadata_file = save_model_metadata(model, RANDOM_FOREST_PATH, df)
 
     print("\nRandom Forest trained and saved successfully!")
     print("Model location:", RANDOM_FOREST_PATH)
+    print("Model schema:", metadata_file)
+    print("Dataset mode:", df.attrs.get("load_report", {}).get("dataset_mode"))
+    print("Excluded incomplete records:", df.attrs.get("load_report", {}).get("excluded_incomplete_feature_records", 0))
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ from config import (
     MODEL_DIR,
     LOGISTIC_REGRESSION_PATH
 )
+from model_metadata import save_model_metadata
 
 
 def main():
@@ -169,12 +170,18 @@ def main():
     ):
         print(f"{name}: {coefficient:.4f}")
 
+    # Refit the deployable pipeline on every eligible record after evaluation.
+    model.fit(X, y)
+
     # 12. Save model
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, LOGISTIC_REGRESSION_PATH)
+    metadata_file = save_model_metadata(model, LOGISTIC_REGRESSION_PATH, df)
 
     print("\nLogistic Regression trained and saved successfully!")
     print("Model location:", LOGISTIC_REGRESSION_PATH)
+    print("Model schema:", metadata_file)
+    print("Dataset mode:", df.attrs.get("load_report", {}).get("dataset_mode"))
 
 
 if __name__ == "__main__":
