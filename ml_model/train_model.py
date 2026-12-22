@@ -1,68 +1,143 @@
-# train_model.py
-
-import pandas as pd
-from sklearn.model_selection import train_test_split
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.metrics import accuracy_score, classification_report
 import joblib
 
+from sklearn.model_selection import train_test_split, StratifiedKFold, cross_val_score
+from sklearn.pipeline import Pipeline
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    classification_report,
+    confusion_matrix,
+    make_scorer
+)
+
+from load_data import load_data
+from preprocess import build_preprocessor
+
 from config import (
+    FEATURE_COLUMNS,
     TARGET_COLUMN,
-    TEAM_CAPABILITY_COLUMNS,
-    MARKET_REALITY_COLUMNS,
-    EXECUTION_READINESS_COLUMNS
+    MODEL_DIR,
+    RANDOM_FOREST_PATH
 )
 
-# --------------------------------------------------
-# 1. Load the encoded dataset
-# --------------------------------------------------
-df = pd.read_csv("data/startup_dataset_encoded.csv")
 
-# --------------------------------------------------
-# 2. Define features and target
-# --------------------------------------------------
-feature_columns = TEAM_CAPABILITY_COLUMNS + MARKET_REALITY_COLUMNS + EXECUTION_READINESS_COLUMNS
-X = df[feature_columns]
-y = df[TARGET_COLUMN]
+def main():
 
-# --------------------------------------------------
-# 3. Split into training and testing sets
-# --------------------------------------------------
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=42
-)
+    # 1. Load dataset
+    df = load_data()
 
-print("Training features shape:", X_train.shape)
-print("Testing features shape:", X_test.shape)
-print("Training labels shape:", y_train.shape)
-print("Testing labels shape:", y_test.shape)
+    X = df[FEATURE_COLUMNS].copy()
+    y = df[TARGET_COLUMN].copy()
 
-# --------------------------------------------------
-# 4. Initialize Random Forest model
-# --------------------------------------------------
-rf_model = RandomForestClassifier(
-    n_estimators=100,
-    random_state=42
-)
+    if list(X.columns) != FEATURE_COLUMNS:
+        raise ValueError("Incorrect feature columns detected.")
 
-# --------------------------------------------------
-# 5. Train the model ✅
-# --------------------------------------------------
-rf_model.fit(X_train, y_train)
-print("\n✅ Random Forest model training completed")
+    if X.shape[1] != 13:
+        raise ValueError(
+            f"Expected 13 features, but received {X.shape[1]}."
+    )
 
-# --------------------------------------------------
-# 6. Evaluate the model
-# --------------------------------------------------
-y_pred = rf_model.predict(X_test)
+    print("\nFeature validation passed.")
+    print("Features received by Random Forest:", X.shape[1])
 
-accuracy = accuracy_score(y_test, y_pred)
-print("\nModel Accuracy:", accuracy)
-print("\nClassification Report:")
-print(classification_report(y_test, y_pred))
+    if y.nunique() != 2 or y.value_counts().min() < 2:
+        raise ValueError("Training requires at least two records per outcome class.")
 
-# --------------------------------------------------
-# 7. Save the trained model
-# --------------------------------------------------
-joblib.dump(rf_model, "models/startup_success_model.pkl")
-print("\n💾 Random Forest Model saved at: models/startup_success_model.pkl")
+    # 2. Create model pipeline
+    model = Pipeline([
+        ("preprocessor", build_preprocessor()),
+        ("classifier", RandomForestClassifier(
+            n_estimators=100,
+            random_state=42,
+            class_weight="balanced"
+        ))
+    ])
+
+    # 3. Five-fold cross-validation
+    cv = StratifiedKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=42
+    )
+
+    print("\n========== 5-FOLD CROSS-VALIDATION ==========")
+
+    scoring_methods = {
+        "accuracy": "accuracy",
+        "f1": make_scorer(
+            f1_score,
+            pos_label="Success"
+        ),
+        "roc_auc": "roc_auc"
+    }
+
+    for scoring_name, scoring_method in scoring_methods.items():
+
+        scores = cross_val_score(
+            model,
+            X,
+            y,
+            cv=cv,
+            scoring=scoring_method
+        )
+
+        print(
+            f"{scoring_name.upper()}: "
+            f"{scores.mean():.2%} "
+            f"(+/- {scores.std():.2%})"
+        )
+
+    # 4. Train/test split for separate evaluation
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        random_state=42,
+        stratify=y
+    )
+
+    # 5. Train final pipeline on training portion
+    model.fit(X_train, y_train)
+
+    # 6. Predictions
+    predictions = model.predict(X_test)
+    probabilities = model.predict_proba(X_test)
+
+    classes = list(model.classes_)
+    success_index = classes.index("Success")
+    success_probabilities = probabilities[:, success_index]
+
+    # 7. Evaluation
+    print("\n========== RANDOM FOREST TEST EVALUATION ==========")
+
+    print(f"Accuracy:  {accuracy_score(y_test, predictions):.2%}")
+    print(f"Precision: {precision_score(y_test, predictions, pos_label='Success', zero_division=0):.2%}")
+    print(f"Recall:    {recall_score(y_test, predictions, pos_label='Success', zero_division=0):.2%}")
+    print(f"F1-Score:  {f1_score(y_test, predictions, pos_label='Success', zero_division=0):.2%}")
+    print(f"ROC-AUC:   {roc_auc_score((y_test == 'Success').astype(int), success_probabilities):.2%}")
+
+    print("\nConfusion Matrix:")
+    print(confusion_matrix(y_test, predictions, labels=["Failure", "Success"]))
+
+    print("\nClassification Report:")
+    print(classification_report(
+        y_test,
+        predictions,
+        labels=["Failure", "Success"],
+        zero_division=0
+    ))
+
+    # 8. Save model
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, RANDOM_FOREST_PATH)
+
+    print("\nRandom Forest trained and saved successfully!")
+    print("Model location:", RANDOM_FOREST_PATH)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,84 @@
+{
+    "prediction": "Failure",
+    "success_probability": 1.0,
+    "factors": [
+        {
+            "name": "founders_prior_startup_experience",
+            "contribution": -0.021127,
+            "relative_impact_percent": 3.95,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "technical_founder_present",
+            "contribution": -0.000509,
+            "relative_impact_percent": 0.1,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "founding_team_size_range",
+            "contribution": 0.003816,
+            "relative_impact_percent": 0.71,
+            "direction": "towards_success"
+        },
+        {
+            "name": "role_clarity_score",
+            "contribution": 0.014659,
+            "relative_impact_percent": 2.74,
+            "direction": "towards_success"
+        },
+        {
+            "name": "decision_authority_defined",
+            "contribution": 0.003233,
+            "relative_impact_percent": 0.6,
+            "direction": "towards_success"
+        },
+        {
+            "name": "problem_validation_level",
+            "contribution": -0.024883,
+            "relative_impact_percent": 4.65,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "market_competition_awareness",
+            "contribution": 0.000535,
+            "relative_impact_percent": 0.1,
+            "direction": "towards_success"
+        },
+        {
+            "name": "target_customer_definition_clarity",
+            "contribution": -0.06204,
+            "relative_impact_percent": 11.6,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "value_proposition_specificity",
+            "contribution": -0.125873,
+            "relative_impact_percent": 23.54,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "execution_plan_detail_level",
+            "contribution": -0.061874,
+            "relative_impact_percent": 11.57,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "resource_availability_level",
+            "contribution": -0.058849,
+            "relative_impact_percent": 11.01,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "timeline_realism_score",
+            "contribution": -0.078478,
+            "relative_impact_percent": 14.68,
+            "direction": "towards_failure"
+        },
+        {
+            "name": "early_metrics_defined",
+            "contribution": -0.07881,
+            "relative_impact_percent": 14.74,
+            "direction": "towards_failure"
+        }
+    ]
+}

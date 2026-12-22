@@ -1,71 +1,181 @@
-# logistic_explain.py
-
-import pandas as pd
-from sklearn.linear_model import LogisticRegression
-from sklearn.model_selection import train_test_split
-from sklearn.preprocessing import StandardScaler
 import joblib
 
-from config import TARGET_COLUMN, TEAM_CAPABILITY_COLUMNS, MARKET_REALITY_COLUMNS, EXECUTION_READINESS_COLUMNS
+from sklearn.model_selection import (
+    train_test_split,
+    StratifiedKFold,
+    cross_val_score
+)
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    classification_report,
+    confusion_matrix,
+    make_scorer
+)
 
-# --------------------------------------------------
-# 1. Load the encoded dataset
-# --------------------------------------------------
-df = pd.read_csv("data/startup_dataset_encoded.csv")
+from load_data import load_data
+from preprocess import build_preprocessor
 
-# --------------------------------------------------
-# 2. Define features and target
-# --------------------------------------------------
-feature_columns = TEAM_CAPABILITY_COLUMNS + MARKET_REALITY_COLUMNS + EXECUTION_READINESS_COLUMNS
-X = df[feature_columns]
-y = df[TARGET_COLUMN]
+from config import (
+    FEATURE_COLUMNS,
+    TARGET_COLUMN,
+    MODEL_DIR,
+    LOGISTIC_REGRESSION_PATH
+)
 
-# --------------------------------------------------
-# 3. Split dataset (80% train, 20% test)
-# --------------------------------------------------
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-# --------------------------------------------------
-# 4. Optional: scale features for logistic regression
-# --------------------------------------------------
-scaler = StandardScaler()
-X_train_scaled = scaler.fit_transform(X_train)
-X_test_scaled = scaler.transform(X_test)
+def main():
 
-# --------------------------------------------------
-# 5. Train Logistic Regression for explainability
-# --------------------------------------------------
-logreg = LogisticRegression(max_iter=1000)
-logreg.fit(X_train_scaled, y_train)
+    # 1. Load dataset
+    df = load_data()
 
-# --------------------------------------------------
-# 6. Print coefficients (feature influence)
-# --------------------------------------------------
-coefficients = pd.DataFrame({
-    "Feature": feature_columns,
-    "Coefficient": logreg.coef_[0]
-}).sort_values(by="Coefficient", key=abs, ascending=False)
+    # 2. Select only ML features and target
+    X = df[FEATURE_COLUMNS].copy()
+    y = df[TARGET_COLUMN].copy()
 
-print("Feature influence (sorted by absolute impact):")
-print(coefficients)
+    # 3. Validate feature structure
+    if list(X.columns) != FEATURE_COLUMNS:
+        raise ValueError("Incorrect feature columns detected.")
 
-# --------------------------------------------------
-# 7. Optional: feature importance summary by index
-# --------------------------------------------------
-team_coef = coefficients[coefficients["Feature"].isin(TEAM_CAPABILITY_COLUMNS)]["Coefficient"].sum()
-market_coef = coefficients[coefficients["Feature"].isin(MARKET_REALITY_COLUMNS)]["Coefficient"].sum()
-execution_coef = coefficients[coefficients["Feature"].isin(EXECUTION_READINESS_COLUMNS)]["Coefficient"].sum()
+    if X.shape[1] != 13:
+        raise ValueError(
+            f"Expected 13 features, but received {X.shape[1]}."
+        )
 
-print("\nOverall influence by indices:")
-print(f"Team Capability: {team_coef:.3f}")
-print(f"Market Reality: {market_coef:.3f}")
-print(f"Execution Readiness: {execution_coef:.3f}")
+    print("\nFeature validation passed.")
+    print("Features received by Logistic Regression:", X.shape[1])
 
-# --------------------------------------------------
-# 8. Save Logistic Regression model and scaler
-# --------------------------------------------------
-joblib.dump(logreg, "models/logistic_regression_model.pkl")
-joblib.dump(scaler, "models/logistic_scaler.pkl")
+    # 4. Validate outcome classes
+    if y.nunique() != 2:
+        raise ValueError("Training requires both outcome classes.")
 
-print("\n💾 Logistic Regression model saved at: models/logistic_regression_model.pkl")
-print("💾 Scaler saved at: models/logistic_scaler.pkl")
+    if y.value_counts().min() < 5:
+        raise ValueError(
+            "5-fold cross-validation requires at least "
+            "5 records per outcome class."
+        )
+
+    # 5. Create pipeline
+    model = Pipeline([
+        ("preprocessor", build_preprocessor()),
+        ("scaler", StandardScaler(with_mean=False)),
+        ("classifier", LogisticRegression(
+            max_iter=1000,
+            class_weight="balanced",
+            random_state=42
+        ))
+    ])
+
+    # 6. Five-fold cross-validation
+    cv = StratifiedKFold(
+        n_splits=5,
+        shuffle=True,
+        random_state=42
+    )
+
+    print("\n========== 5-FOLD CROSS-VALIDATION ==========")
+
+    scoring_methods = {
+        "accuracy": "accuracy",
+        "f1": make_scorer(
+            f1_score,
+            pos_label="Success"
+        ),
+        "roc_auc": "roc_auc"
+    }
+
+    for scoring_name, scoring_method in scoring_methods.items():
+
+        scores = cross_val_score(
+            model,
+            X,
+            y,
+            cv=cv,
+            scoring=scoring_method
+        )
+
+        print(
+            f"{scoring_name.upper()}: "
+            f"{scores.mean():.2%} "
+            f"(+/- {scores.std():.2%})"
+        )
+
+    # 7. Split dataset
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        random_state=42,
+        stratify=y
+    )
+
+    # 8. Train
+    model.fit(X_train, y_train)
+
+    # 9. Predict
+    predictions = model.predict(X_test)
+    probabilities = model.predict_proba(X_test)
+
+    classes = list(model.classes_)
+    success_index = classes.index("Success")
+    success_probabilities = probabilities[:, success_index]
+
+    # 10. Evaluate
+    print("\n========== LOGISTIC REGRESSION EVALUATION ==========")
+
+    print(f"Accuracy:  {accuracy_score(y_test, predictions):.2%}")
+    print(f"Precision: {precision_score(y_test, predictions, pos_label='Success', zero_division=0):.2%}")
+    print(f"Recall:    {recall_score(y_test, predictions, pos_label='Success', zero_division=0):.2%}")
+    print(f"F1-Score:  {f1_score(y_test, predictions, pos_label='Success', zero_division=0):.2%}")
+    print(f"ROC-AUC:   {roc_auc_score((y_test == 'Success').astype(int), success_probabilities):.2%}")
+
+    print("\nConfusion Matrix:")
+    print(confusion_matrix(
+        y_test,
+        predictions,
+        labels=["Failure", "Success"]
+    ))
+
+    print("\nClassification Report:")
+    print(classification_report(
+        y_test,
+        predictions,
+        labels=["Failure", "Success"],
+        zero_division=0
+    ))
+
+    # 11. Display feature coefficients
+    classifier = model.named_steps["classifier"]
+
+    feature_names = (
+        model.named_steps["preprocessor"]
+        .get_feature_names_out()
+    )
+
+    coefficients = classifier.coef_[0]
+
+    print("\n========== FEATURE COEFFICIENTS ==========")
+
+    for name, coefficient in sorted(
+        zip(feature_names, coefficients),
+        key=lambda item: abs(item[1]),
+        reverse=True
+    ):
+        print(f"{name}: {coefficient:.4f}")
+
+    # 12. Save model
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, LOGISTIC_REGRESSION_PATH)
+
+    print("\nLogistic Regression trained and saved successfully!")
+    print("Model location:", LOGISTIC_REGRESSION_PATH)
+
+
+if __name__ == "__main__":
+    main()
