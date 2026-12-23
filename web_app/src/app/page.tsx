@@ -1,4 +1,4 @@
-
+import { Brand } from "@/app/components/brand";
 import Link from "next/link";
 import {
   ArrowRight,
