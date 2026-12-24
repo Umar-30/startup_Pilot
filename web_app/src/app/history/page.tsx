@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AppShell } from "@/src/app/components/app-shell";
+import { AppShell } from "@/app/components/app-shell";
 import { Search, SlidersHorizontal } from "lucide-react";
 
 export default function History() {

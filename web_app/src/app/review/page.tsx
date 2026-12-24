@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AppShell } from "@/src/app/components/app-shell";
-import questions, { sections } from "@/src/app/config/questionnaire";
-import { getDraft } from "@/src/app/lib/storage";
-import type { AssessmentDraft } from "@/types";
+import { AppShell } from "@/app/components/app-shell";
+import questions, { sections } from "@/app/config/questionnaire";
+import { getDraft } from "@/app/lib/storage";
+import type { AssessmentDraft } from "../../../types";
 import {
   ArrowLeft,
   ArrowRight,

@@ -1,6 +1,8 @@
+
+
 import Link from "next/link";
-import { AppShell } from "@/src/app/components/app-shell";
-import { demoResult } from "@/src/app/lib/demo";
+import { AppShell } from "@/app/components/app-shell";
+import { demoResult } from "@/app/lib/demo";
 import {
   ArrowLeft,
   Info
@@ -102,7 +104,7 @@ export default async function ResultPage({
             Prediction models
           </h2>
 
-          {result.models.map((model) => (
+          {result.models.map((model : any) => (
             <div
               key={model.name}
               className="mt-5 rounded-xl border border-slate-200 p-4"
@@ -154,7 +156,7 @@ export default async function ResultPage({
         </div>
 
         <div className="mt-6 space-y-5">
-          {result.factors.map((factor) => (
+          {result.factors.map((factor: any) => (
             <div key={factor.feature}>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>

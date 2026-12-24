@@ -9,7 +9,7 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
-import { Brand } from "@/src/app/components/brand";
+import { Brand } from "@/app/components/brand";
 
 export default function Login() {
   const [show, setShow] = useState(false);

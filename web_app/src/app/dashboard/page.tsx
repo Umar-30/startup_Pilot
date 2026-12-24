@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { AppShell } from "@/src/app/components/app-shell";
-import { MetricCard } from "@/src/app/components/metric-card";
+import { AppShell } from "@/app/components/app-shell";
+import { MetricCard } from "@/app/components/metric-card";
 import {
   Activity,
   ArrowRight,

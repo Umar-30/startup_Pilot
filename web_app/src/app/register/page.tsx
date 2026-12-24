@@ -3,7 +3,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Brand } from "@/src/app/components/brand";
+import { Brand } from "@/app/components/brand";
 import { ArrowLeft } from "lucide-react";
 
 export default function Register() {

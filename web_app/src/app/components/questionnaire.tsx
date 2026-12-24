@@ -10,9 +10,9 @@ import {
   CircleHelp
 } from "lucide-react";
 
-import questions, { sections } from "@/src/app/config/questionnaire";
-import type { Answers, AssessmentDraft } from "@/types";
-import { saveDraft } from "@/src/app/lib/storage";
+import questions, { sections } from "@/app/config/questionnaire";
+import type { Answers, AssessmentDraft } from "../../../types";
+import { saveDraft } from "@/app/lib/storage";
 
 export function Questionnaire({
   initialAnswers = {},
