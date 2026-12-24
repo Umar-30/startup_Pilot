@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { predictStartup } from "../lib/api";
+import { predictStartup } from "../../lib/api";
+
 
 export default function ApiTestPage() {
     const [result, setResult] = useState<any>(null);
