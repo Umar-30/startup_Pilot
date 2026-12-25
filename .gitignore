@@ -228,3 +228,5 @@ yarn-debug.log*
 pnpm-debug.log*
 # Python virtual environment
 ml_model/ml_venv/
+!web_app/src/app/lib/
+!web_app/src/app/lib/storage.ts
