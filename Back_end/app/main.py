@@ -24,12 +24,13 @@ app = FastAPI(
 )
 
 
-# Next.js development server access
+# Frontend access: local development + Vercel production
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:3000",
-        "http://127.0.0.1:3000"
+        "http://127.0.0.1:3000",
+        "https://startup-pilot-b2ma.vercel.app"
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -60,5 +61,5 @@ def predict(request: PredictionRequest):
 
         raise HTTPException(
             status_code=500,
-            detail=f"{type(error).__name__}: {str(error)}"
+            detail=f"{type(error)._name_}: {str(error)}"
         )
