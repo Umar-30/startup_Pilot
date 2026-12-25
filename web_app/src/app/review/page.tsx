@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/app/components/app-shell";
 import questions, { sections } from "@/app/config/questionnaire";
-import { getDraft } from "@/lib/storage";
+import { getDraft } from "@/app/lib/storage"
 import type { AssessmentDraft } from "../../../types";
 import {
   ArrowLeft,

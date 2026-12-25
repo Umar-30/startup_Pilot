@@ -12,7 +12,7 @@ import {
 
 import questions, { sections } from "@/app/config/questionnaire";
 import type { Answers, AssessmentDraft } from "../../../types";
-import { saveDraft } from "@/lib/storage";
+import { saveDraft } from "@/app/lib/storage"
 // import { getDraft } from "@/lib/storage";
 
 export function Questionnaire({
