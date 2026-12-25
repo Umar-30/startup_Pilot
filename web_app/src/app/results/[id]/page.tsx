@@ -1,5 +1,3 @@
-
-
 import Link from "next/link";
 import { AppShell } from "@/app/components/app-shell";
 import { demoResult } from "@/app/lib/demo";
@@ -7,6 +5,8 @@ import {
   ArrowLeft,
   Info
 } from "lucide-react";
+
+export const instant = false;
 
 export default async function ResultPage({
   params
