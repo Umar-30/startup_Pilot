@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 import traceback
 
@@ -52,7 +53,12 @@ def health_check():
 @app.post("/api/predict")
 def predict(request: PredictionRequest):
     try:
-        return predict_startup(request)
+        result = predict_startup(request)
+
+        return {
+            **result,
+            "debug_timestamp": datetime.now(timezone.utc).isoformat()
+        }
 
     except Exception as error:
         print("\n========== PREDICTION ERROR ==========")
@@ -61,5 +67,5 @@ def predict(request: PredictionRequest):
 
         raise HTTPException(
             status_code=500,
-            detail=f"{type(error)._name_}: {str(error)}"
+            detail=f"{type(error).__name__}: {str(error)}"
         )

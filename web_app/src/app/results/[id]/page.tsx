@@ -186,6 +186,29 @@ function ResultContent() {
         `startuppilot-result-${id}`
       );
 
+      // DEBUG: Inspect the data retrieved by Results page
+      console.log("RESULT PAGE ASSESSMENT ID:", id);
+      console.log("SAVED RESULT FROM LOCAL STORAGE:", savedData);
+
+      if (savedData) {
+        const parsedDebugData = JSON.parse(savedData);
+
+        console.log(
+          "RESULT PAGE FEATURES:",
+          parsedDebugData.features
+        );
+
+        console.log(
+          "RESULT PAGE API RESPONSE:",
+          parsedDebugData.result
+        );
+
+        console.log(
+          "RESULT PAGE BACKEND TIMESTAMP:",
+          parsedDebugData.result?.debug_timestamp
+        );
+      }
+
       if (!savedData) {
         setError(
           "This assessment could not be found. Please generate a new prediction."
@@ -535,16 +558,17 @@ function ResultContent() {
     </AppShell>
   );
 }
+
 export default function ResultPage() {
   return (
     <Suspense
       fallback={
-  <div className="flex min-h-[50vh] items-center justify-center">
-    Loading prediction...
-  </div>
-}
+        <div className="flex min-h-[50vh] items-center justify-center">
+          Loading prediction...
+        </div>
+      }
     >
       <ResultContent />
     </Suspense>
   );
-}c..
+}
