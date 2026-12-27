@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 type Factor = {
-  feature?: string;
+  name?: string;
   contribution?: number;
   relative_impact_percent?: number;
   relativeImpact?: number;
@@ -489,11 +489,11 @@ function ResultContent() {
                 direction === "towards_success";
 
               const featureName = humanizeFeature(
-                factor.feature ?? `Feature ${index + 1}`
+                factor.name ?? `Feature ${index + 1}`
               );
 
               return (
-                <div key={`${factor.feature}-${index}`}>
+                <div key={`${factor.name}-${index}`}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-sm font-semibold text-slate-800">
